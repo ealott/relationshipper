@@ -8,6 +8,7 @@ export interface AnswerRow {
   created_at: number;
   updated_at: number;
   edited_at: number | null;
+  reaction: string | null;
 }
 
 export interface ResponseRow {
@@ -17,10 +18,18 @@ export interface ResponseRow {
   text: string;
   created_at: number;
   edited_at: number | null;
+  reaction: string | null;
 }
 
-const toAnswer = (r: AnswerRow): AnswerDTO => ({ text: r.text, createdAt: r.created_at, updatedAt: r.updated_at, editedAt: r.edited_at });
-const toResponse = (r: ResponseRow): ResponseDTO => ({ id: r.id, userId: r.user_id, text: r.text, createdAt: r.created_at, editedAt: r.edited_at });
+// A reaction can only be added after the reveal, and it's only read then too (#73).
+const toAnswer = (r: AnswerRow, revealed: boolean): AnswerDTO => ({
+  text: r.text,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+  editedAt: r.edited_at,
+  reaction: revealed ? r.reaction : null,
+});
+const toResponse = (r: ResponseRow): ResponseDTO => ({ id: r.id, userId: r.user_id, text: r.text, createdAt: r.created_at, editedAt: r.edited_at, reaction: r.reaction });
 
 /**
  * The only place a partner's answer is turned into a response. It is included
@@ -32,9 +41,9 @@ export function buildState(questionId: string, meId: string, answers: AnswerRow[
   const revealed = Boolean(mine && theirs);
   return {
     questionId,
-    mine: mine ? toAnswer(mine) : null,
+    mine: mine ? toAnswer(mine, revealed) : null,
     partnerAnswered: Boolean(theirs),
-    partner: revealed ? toAnswer(theirs!) : null,
+    partner: revealed ? toAnswer(theirs!, true) : null,
     revealedAt: revealed ? Math.max(mine!.created_at, theirs!.created_at) : null,
     responses: revealed
       ? responses
@@ -51,13 +60,13 @@ export async function getQuestionStates(db: D1Database, coupleId: string, meId: 
   const [answers, responses] = await db.batch<AnswerRow | ResponseRow>([
     db
       .prepare(
-        `SELECT question_id, user_id, text, created_at, updated_at, edited_at FROM answers
+        `SELECT question_id, user_id, text, created_at, updated_at, edited_at, reaction FROM answers
           WHERE couple_id = ?1 AND question_id IN (SELECT value FROM json_each(?2))`,
       )
       .bind(coupleId, ids),
     db
       .prepare(
-        `SELECT id, question_id, user_id, text, created_at, edited_at FROM responses
+        `SELECT id, question_id, user_id, text, created_at, edited_at, reaction FROM responses
           WHERE couple_id = ?1 AND question_id IN (SELECT value FROM json_each(?2))`,
       )
       .bind(coupleId, ids),

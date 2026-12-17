@@ -231,7 +231,7 @@ function Revealed({ question, state, onChange }: { question: QuestionDTO; state:
 
   return (
     <div class="reveal">
-      <AnswerEntry answer={state.partner!} who="partner" name={partnerName}>
+      <AnswerEntry answer={state.partner!} who="partner" name={partnerName} reactions onReact={async (emoji) => edited(await api.reactToAnswer(question.id, emoji))}>
         {state.partner!.editedAt && (
           <EarlierVersions editedAt={state.partner!.editedAt} versions={versions.data?.answers[partnerId] ?? (versions.data ? [] : undefined)} load={versions.load} />
         )}
@@ -247,7 +247,7 @@ function Revealed({ question, state, onChange }: { question: QuestionDTO; state:
           onCancel={() => setEditingAnswer(false)}
         />
       ) : (
-        <AnswerEntry answer={state.mine!} who="me" name={me.user.name} onEdit={() => setEditingAnswer(true)}>
+        <AnswerEntry answer={state.mine!} who="me" name={me.user.name} reactions onEdit={() => setEditingAnswer(true)}>
           {state.mine!.editedAt && (
             <EarlierVersions editedAt={state.mine!.editedAt} versions={versions.data?.answers[me.user.id] ?? (versions.data ? [] : undefined)} load={versions.load} />
           )}

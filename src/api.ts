@@ -141,6 +141,11 @@ export const api = {
   respond: (id: string, text: string) => request<QuestionState>('POST', `/questions/${enc(id)}/responses`, { text }),
   editReply: (id: string, responseId: string, text: string) =>
     request<QuestionState>('PATCH', `/questions/${enc(id)}/responses/${enc(responseId)}`, { text }),
+  /** An emoji on your partner's answer, or null to take yours off (#73). */
+  reactToAnswer: (id: string, emoji: string | null) => request<QuestionState>('PUT', `/questions/${enc(id)}/answer/reaction`, { emoji }),
+  /** An emoji on one of your partner's replies, or null to take yours off. */
+  reactToReply: (id: string, responseId: string, emoji: string | null) =>
+    request<QuestionState>('PUT', `/questions/${enc(id)}/responses/${enc(responseId)}/reaction`, { emoji }),
   versions: (id: string) => request<VersionsResponse>('GET', `/questions/${enc(id)}/versions`),
   drafts: (id: string) => request<DraftsResponse>('GET', `/questions/${enc(id)}/drafts`),
   /** `keepalive` lets the save finish even if the page is closing. */
