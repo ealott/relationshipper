@@ -6,6 +6,7 @@ import { formatDate } from '../lib/format';
 import { toastError } from '../lib/toast';
 import { Avatar } from './Avatar';
 import { HistoryIcon, PencilIcon } from './Icons';
+import { QuotedText } from './Quoted';
 import { Reaction } from './Reaction';
 
 /**
@@ -44,7 +45,7 @@ export function AnswerEntry({
           </button>
         )}
       </header>
-      {render ? <div class="entry__body">{render(answer.text)}</div> : <div class="entry__text">{answer.text}</div>}
+      {render ? <div class="entry__body">{render(answer.text)}</div> : <QuotedText class="entry__text" text={answer.text} />}
       {reactions && <Reaction emoji={answer.reaction} onReact={who === 'partner' ? onReact : undefined} />}
       {children}
     </section>

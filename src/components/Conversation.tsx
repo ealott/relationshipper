@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { LIMITS, type QuestionState, type ResponseDTO, type VersionDTO, type VersionsResponse } from '../../shared/api';
+import { ownWords, withQuote } from '../../shared/quotes';
 import { api } from '../api';
 import { useDraft } from '../lib/drafts';
 import { relativeTime } from '../lib/format';
@@ -7,6 +8,8 @@ import { useMe } from '../lib/session';
 import { toastError } from '../lib/toast';
 import { VersionList } from './Entry';
 import { AutoTextarea, SAVE_KEYS } from './Field';
+import { QuoteIcon } from './Icons';
+import { QuotedText } from './Quoted';
 import { Reaction } from './Reaction';
 
 /** A stable pick per question, so the tip doesn't change while you write. */
@@ -44,6 +47,24 @@ export function Conversation({
   const text = draft.text;
   const [busy, setBusy] = useState(false);
   const tip = pick(RESPONSE_PROMPTS, questionId);
+  const section = useRef<HTMLElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const picked = useSelectionToQuote(section);
+
+  /** Adds a quote to the end of your reply (#75), and puts the cursor below it. */
+  function quote(quoted: string) {
+    const next = withQuote(draft.text, quoted);
+    draft.setText(next);
+    document.getSelection()?.removeAllRanges();
+    picked.clear();
+    requestAnimationFrame(() => {
+      const box = form.current?.querySelector('textarea');
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(next.length, next.length);
+      box.scrollIntoView({ block: 'center' });
+    });
+  }
 
   async function send(e: Event) {
     e.preventDefault();
@@ -61,8 +82,20 @@ export function Conversation({
   }
 
   return (
-    <section class="conversation" aria-label="Conversation">
+    <section class="conversation" aria-label="Conversation" ref={section}>
       <h3 class="conversation__title">Conversation</h3>
+      {picked.at && (
+        <button
+          type="button"
+          class="quote-pick"
+          style={{ top: `${picked.at.top}px`, left: `${picked.at.left}px` }}
+          // Keeps the selection: on a computer, pressing the button would otherwise clear it.
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={() => quote(picked.at!.text)}
+        >
+          <QuoteIcon size={16} /> Quote
+        </button>
+      )}
       {state.responses.length > 0 && (
         <ol class="thread">
           {state.responses.map((r) => (
@@ -75,11 +108,12 @@ export function Conversation({
               versions={versions?.responses[r.id] ?? (versions ? [] : undefined)}
               loadVersions={loadVersions}
               onChange={onChange}
+              onQuote={r.userId === me.user.id ? undefined : () => quote(ownWords(r.text))}
             />
           ))}
         </ol>
       )}
-      <form class="composer composer--reply" onSubmit={send}>
+      <form class="composer composer--reply" onSubmit={send} ref={form}>
         <AutoTextarea
           value={text}
           onValue={draft.setText}
@@ -108,6 +142,7 @@ function Message({
   versions,
   loadVersions,
   onChange,
+  onQuote,
 }: {
   reply: ResponseDTO;
   mine: boolean;
@@ -116,6 +151,8 @@ function Message({
   versions: VersionDTO[] | undefined;
   loadVersions: () => void;
   onChange: (s: QuestionState) => void;
+  /** Quotes your partner's reply in yours. */
+  onQuote?: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(reply.text);
@@ -152,6 +189,14 @@ function Message({
             </button>
           </>
         )}
+        {onQuote && (
+          <>
+            {' · '}
+            <button type="button" class="message__action" onClick={onQuote}>
+              Quote
+            </button>
+          </>
+        )}
         {mine && !editing && (
           <>
             {' · '}
@@ -182,7 +227,7 @@ function Message({
         </form>
       ) : (
         <>
-          <p class="message__text">{reply.text}</p>
+          <QuotedText class="message__text" text={reply.text} />
           <Reaction emoji={reply.reaction} onReact={mine ? undefined : async (emoji) => onChange(await api.reactToReply(questionId, reply.id, emoji))} />
         </>
       )}
@@ -190,3 +235,41 @@ function Message({
     </li>
   );
 }
+
+/**
+ * The text selected in an answer or reply under this conversation, and where to show the Quote
+ * button: just below the selection, measured from the conversation, whose box it's placed in.
+ */
+function useSelectionToQuote(section: { current: HTMLElement | null }) {
+  const [at, setAt] = useState<{ text: string; top: number; left: number } | null>(null);
+  useEffect(() => {
+    let hide = 0;
+    const update = () => {
+      const here = section.current;
+      const root = here?.closest('.reveal') ?? here;
+      const sel = document.getSelection();
+      const quotable = (node: Node | null) => {
+        const el = node instanceof Element ? node : node?.parentElement;
+        return Boolean(el && root?.contains(el) && el.closest('.entry__text, .entry__body, .message__text'));
+      };
+      const text = sel && sel.rangeCount && !sel.isCollapsed ? sel.toString().trim() : '';
+      window.clearTimeout(hide);
+      if (here && text && quotable(sel!.anchorNode) && quotable(sel!.focusNode)) {
+        const range = sel!.getRangeAt(0).getBoundingClientRect();
+        const box = here.getBoundingClientRect();
+        const left = Math.min(Math.max(range.left + range.width / 2 - box.left, 48), box.width - 48);
+        setAt({ text, top: range.bottom - box.top + 8, left });
+      } else {
+        // Not straight away: on a phone, tapping the button clears the selection before the tap lands.
+        hide = window.setTimeout(() => setAt(null), 400);
+      }
+    };
+    document.addEventListener('selectionchange', update);
+    return () => {
+      document.removeEventListener('selectionchange', update);
+      window.clearTimeout(hide);
+    };
+  }, []);
+  return { at, clear: () => setAt(null) };
+}
+

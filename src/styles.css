@@ -1193,6 +1193,46 @@ select.input {
   justify-content: flex-end;
 }
 
+/* Quotes (#75): lines starting with ">" in an answer or reply, and the button that quotes a
+   selection into your reply, placed just below it. */
+.has-quotes > * + * {
+  margin-top: 8px;
+}
+
+.has-quotes > p {
+  margin: 0;
+}
+
+.quote {
+  margin: 0;
+  padding: 1px 0 1px 12px;
+  border-left: 3px solid color-mix(in srgb, var(--text-muted) 40%, transparent);
+  color: var(--text-muted);
+}
+
+.conversation {
+  position: relative;
+}
+
+.quote-pick {
+  position: absolute;
+  z-index: 6;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
 /* Reactions (#73): one emoji under a message, and a row to choose from. */
 .reaction {
   display: flex;

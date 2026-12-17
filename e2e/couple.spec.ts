@@ -1038,3 +1038,44 @@ test('reactions: grape, or another emoji, on your partner’s answer and replies
   await expect(mia.locator('.entry--me .reaction')).toHaveCount(0);
   await expect(mia.locator('.message--me').getByRole('img', { name: 'Raj reacted: Grape' })).toBeVisible();
 });
+
+test('quoting: select part of an answer to quote it in a reply, and quotes look like quotes', async ({ browser }) => {
+  const stamp = Date.now();
+  const zoe = await signInAs(browser, 'Zoe', stamp);
+  const ben = await signInAs(browser, 'Ben', stamp);
+  await pair(zoe, ben);
+  const { question } = await call(zoe, 'GET', '/today');
+  await call(zoe, 'PUT', `/questions/${question.id}/answer`, { text: 'The night market, for the noise and the lights. What would you pick?' });
+  await call(ben, 'PUT', `/questions/${question.id}/answer`, { text: 'Our first road trip.' });
+
+  // Ben selects the question in Zoe's answer; the Quote button puts it in his reply.
+  await ben.goto(`/q/${question.id}`);
+  await ben.locator('.entry--partner .entry__text').evaluate((el) => {
+    const text = el.firstChild!;
+    const range = document.createRange();
+    range.setStart(text, text.textContent!.indexOf('What'));
+    range.setEnd(text, text.textContent!.length);
+    document.getSelection()!.removeAllRanges();
+    document.getSelection()!.addRange(range);
+  });
+  const quote = ben.getByRole('button', { name: 'Quote', exact: true });
+  await expect(quote).toBeVisible();
+  await shot(ben, '42-quote-select');
+  await quote.click();
+  const reply = ben.getByLabel('Respond to Zoe');
+  await expect(reply).toHaveValue('> What would you pick?\n\n');
+  await expect(reply).toBeFocused();
+  await reply.pressSequentially('The pottery class, easily.');
+  await ben.getByRole('region', { name: 'Conversation' }).getByRole('button', { name: 'Send', exact: true }).click();
+
+  // Sent, the quote shows as a quote.
+  const sent = ben.locator('.message--me');
+  await expect(sent.locator('blockquote.quote')).toHaveText('What would you pick?');
+  await expect(sent.locator('.message__text > p')).toHaveText('The pottery class, easily.');
+  await shot(ben, '43-quote-sent');
+
+  // Zoe quotes Ben's reply from its Quote link: just his words, not what he quoted.
+  await zoe.goto(`/q/${question.id}`);
+  await zoe.locator('.message--partner').getByRole('button', { name: 'Quote', exact: true }).click();
+  await expect(zoe.getByLabel('Respond to Ben')).toHaveValue('> The pottery class, easily.\n\n');
+});
