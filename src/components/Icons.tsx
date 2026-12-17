@@ -121,6 +121,16 @@ export const NotebookIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** Quotation marks, for quoting in a reply. */
+export const QuoteIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="7.5" cy="14" r="2.5" />
+    <path d="M5 14c0-3.6 1.6-6 5-7" />
+    <circle cx="16.5" cy="14" r="2.5" />
+    <path d="M14 14c0-3.6 1.6-6 5-7" />
+  </Icon>
+);
+
 /** A smile, for adding a reaction. */
 export const SmileIcon = (p: IconProps) => (
   <Icon {...p}>
