@@ -6,7 +6,7 @@ import { relativeTime } from '../lib/format';
 import { useMe } from '../lib/session';
 import { toastError } from '../lib/toast';
 import { VersionList } from './Entry';
-import { AutoTextarea } from './Field';
+import { AutoTextarea, SAVE_KEYS } from './Field';
 
 /** A stable pick per question, so the tip doesn't change while you write. */
 export const pick = (list: string[], id: string, salt = 0) => list[([...id].reduce((n, ch) => n + ch.charCodeAt(0), salt)) % list.length]!;
@@ -89,7 +89,7 @@ export function Conversation({
         />
         <div class="composer__footer">
           <span class="composer__tip">{tip}</span>
-          <button class="btn btn--primary btn--sm" disabled={!text.trim() || busy}>
+          <button class="btn btn--primary btn--sm" title={SAVE_KEYS} disabled={!text.trim() || busy}>
             {busy ? 'Sending…' : 'Send'}
           </button>
         </div>
@@ -174,7 +174,7 @@ function Message({
             <button type="button" class="btn btn--ghost btn--sm" onClick={() => setEditing(false)}>
               Cancel
             </button>
-            <button class="btn btn--primary btn--sm" disabled={!text.trim() || busy}>
+            <button class="btn btn--primary btn--sm" title={SAVE_KEYS} disabled={!text.trim() || busy}>
               {busy ? 'Saving…' : 'Save'}
             </button>
           </div>

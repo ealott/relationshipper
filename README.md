@@ -19,6 +19,7 @@ It runs as an installable web app (PWA) at **https://relationshipper.evanlott.co
 - **A question a day.** Both partners get the same daily question in the couple's time zone. Questions start light and deepen over the first three weeks. After the first week, Sundays bring a check-in on the relationship itself.
 - **Questions that fit where you are.** Hypotheticals about marriage, children and living together are matched to whether you're married, have kids, or live together. You can change these at any time.
 - **Your own questions.** Either partner can write a question for both of you. These are labelled as written by you or your partner, apart from the research-based bank. You can also suggest one for the shared bank, where an admin reviews it.
+- **Big screens too.** On a computer or a tablet in landscape, the tabs become a sidebar, Today splits into two columns, and revealed answers sit side by side. The answer box starts taller, and Ctrl+Enter (⌘↩ on a Mac) saves what you're writing. Phones keep their layout.
 - **An app on your Home Screen.** Today shows how to install it (Settings too, until it's installed). On iPhone, that's also what makes reminders possible.
 - **Keep a copy.** Settings → Keep a copy downloads your whole journal as a readable file.
 - **Make it comfortable.** Settings → Appearance sets the theme (light, dark, or the device's own), a larger text size for questions and answers, reduced motion, and whether to show writing tips and days in a row. Each device keeps its own.

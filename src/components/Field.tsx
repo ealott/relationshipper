@@ -49,6 +49,17 @@ function keepCaretInView(el: HTMLTextAreaElement) {
   if (hidden > 0) window.scrollBy(0, hidden);
 }
 
+/** Saving from the keyboard, for the save buttons' tooltips: ⌘↩ on Apple devices, Ctrl+Enter elsewhere. */
+export const SAVE_KEYS = /Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘↩' : 'Ctrl+Enter';
+
+/** Ctrl+Enter, or ⌘↩, submits the field's form: handy when writing at length on a keyboard. */
+export function submitOnCtrlEnter(e: KeyboardEvent): boolean {
+  if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return false;
+  e.preventDefault();
+  (e.currentTarget as HTMLTextAreaElement | HTMLInputElement).form?.requestSubmit();
+  return true;
+}
+
 /** A textarea that grows with its content, keeping what you're typing in view. */
 export function AutoTextarea({
   value,
@@ -75,7 +86,9 @@ export function AutoTextarea({
       ref={ref}
       class={`input textarea ${rest.class ?? ''}`}
       value={value}
+      aria-keyshortcuts="Control+Enter Meta+Enter"
       onInput={(e) => onValue((e.target as HTMLTextAreaElement).value)}
+      onKeyDown={submitOnCtrlEnter}
     />
   );
 }

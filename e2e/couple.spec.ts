@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
 
 // Set SCREENSHOTS=1 to save screenshots of each step to docs/screenshots.
 const SHOTS = process.env.SCREENSHOTS ? 'docs/screenshots' : null;
@@ -20,8 +20,11 @@ async function openSettings(page: Page) {
   await page.getByRole('link', { name: 'Settings' }).click();
 }
 
-async function newPage(browser: Browser, colorScheme: 'light' | 'dark' = 'light') {
-  const context = await browser.newContext({ colorScheme, serviceWorkers: 'block' });
+/** A computer's window, for the large-screen layout (#69); everything else is a phone. */
+const COMPUTER: BrowserContextOptions = { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 };
+
+async function newPage(browser: Browser, colorScheme: 'light' | 'dark' = 'light', device: BrowserContextOptions = {}) {
+  const context = await browser.newContext({ colorScheme, serviceWorkers: 'block', ...device });
   const page = await context.newPage();
   const apiBodies: string[] = [];
   page.on('response', async (res) => {
@@ -55,8 +58,8 @@ async function call(page: Page, method: string, path: string, body?: unknown) {
 }
 
 /** A fresh browser signed in through the local-only test route. The same name and stamp is the same account. */
-async function signInAs(browser: Browser, name: string, stamp: number, colorScheme: 'light' | 'dark' = 'light') {
-  const { page } = await newPage(browser, colorScheme);
+async function signInAs(browser: Browser, name: string, stamp: number, colorScheme: 'light' | 'dark' = 'light', device: BrowserContextOptions = {}) {
+  const { page } = await newPage(browser, colorScheme, device);
   await page.goto(`/api/auth/dev?email=${name}.${stamp}@example.com&name=${name}&returnTo=/`);
   return page;
 }
@@ -937,5 +940,57 @@ test('self: a check-in on anxiety and mood, private unless shared', async ({ bro
   await expect(ted.locator('#partner .trait__score')).toHaveText(['0 Minimal', '0 Minimal']);
   await expect(ted.locator('#partner')).toBeInViewport();
   await shot(ted, '38-check-in-partner');
+});
+
+test('on a computer: a sidebar, Today in two columns, answers side by side, and Ctrl+Enter', async ({ browser }) => {
+  const stamp = Date.now();
+  const kai = await signInAs(browser, 'Kai', stamp, 'light', COMPUTER);
+  const ana = await signInAs(browser, 'Ana', stamp, 'light', COMPUTER);
+  await pair(kai, ana);
+
+  // The tab bar is a sidebar down the left.
+  await kai.goto('/');
+  const nav = kai.getByRole('navigation', { name: 'Main' });
+  await expect(nav).toContainText('Relationshipper');
+  const side = (await nav.boundingBox())!;
+  expect([side.x, side.y, side.height]).toEqual([0, 0, 900]);
+  expect(side.width).toBeLessThan(300);
+
+  // Today in two columns: the question on the left, the other cards on the right.
+  const question = kai.locator('.split__main .qcard');
+  const journal = kai.locator('.split__side .journal-card');
+  await expect(journal).toBeVisible();
+  expect((await journal.boundingBox())!.x).toBeGreaterThan((await question.boundingBox())!.x + (await question.boundingBox())!.width);
+
+  // Writing at length on a keyboard: Ctrl+Enter saves the answer.
+  const answer = kai.getByLabel('Your answer');
+  await answer.fill('Typed on a real keyboard, with room to say it all.');
+  await shot(kai, '39-computer-today');
+  await answer.press('Control+Enter');
+  await expect(question.locator('.waiting')).toBeVisible();
+
+  // Once both have answered, a question's page shows the two answers side by side, and
+  // Ctrl+Enter sends a reply.
+  const { question: q } = await call(ana, 'GET', '/today');
+  await call(ana, 'PUT', `/questions/${q.id}/answer`, { text: 'An answer from Ana.' });
+  await kai.goto(`/q/${q.id}`);
+  const entries = kai.locator('.reveal > .entry');
+  await expect(entries).toHaveCount(2);
+  const [theirs, mine] = [(await entries.nth(0).boundingBox())!, (await entries.nth(1).boundingBox())!];
+  expect(mine.x).toBeGreaterThan(theirs.x + theirs.width);
+  expect(Math.abs(mine.y - theirs.y)).toBeLessThan(1);
+  const reply = kai.getByLabel('Respond to Ana');
+  await reply.fill('Tell me more about that.');
+  await reply.press('Control+Enter');
+  await expect(kai.getByRole('region', { name: 'Conversation' })).toContainText('Tell me more about that.');
+  await shot(kai, '40-computer-question');
+
+  // Narrowed to a phone's width, it's the phone layout again: the tab bar along the bottom.
+  await kai.setViewportSize({ width: 412, height: 839 });
+  await kai.goto('/');
+  await expect(kai.locator('.qcard')).toBeVisible();
+  const bar = (await nav.boundingBox())!;
+  expect([bar.x, bar.width, bar.y + bar.height]).toEqual([0, 412, 839]);
+  await expect(kai.locator('.split')).toHaveCount(0);
 });
 
