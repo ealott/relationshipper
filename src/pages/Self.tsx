@@ -37,60 +37,62 @@ export function Self() {
         </a>
       </header>
 
-      <a class="card link-card self-card" href="/self/life">
-        <TimelineIcon size={22} />
-        <span class="link-card__text">
-          <span class="link-card__title">Your life in weeks</span>
-          <span class="muted">
-            {self?.profile && now
-              ? `Week ${lifeWeekNumber(now).toLocaleString()} of ${(self.profile.years * WEEKS_PER_YEAR).toLocaleString()} · ${self.chapters.length} chapter${self.chapters.length === 1 ? '' : 's'}${ahead ? ` · ${ahead} ahead` : ''}`
-              : 'A square for every week of your life, with its chapters, moments and plans.'}
+      <div class="self-cards">
+        <a class="card link-card self-card" href="/self/life">
+          <TimelineIcon size={22} />
+          <span class="link-card__text">
+            <span class="link-card__title">Your life in weeks</span>
+            <span class="muted">
+              {self?.profile && now
+                ? `Week ${lifeWeekNumber(now).toLocaleString()} of ${(self.profile.years * WEEKS_PER_YEAR).toLocaleString()} · ${self.chapters.length} chapter${self.chapters.length === 1 ? '' : 's'}${ahead ? ` · ${ahead} ahead` : ''}`
+                : 'A square for every week of your life, with its chapters, moments and plans.'}
+            </span>
           </span>
-        </span>
-        <ChevronIcon size={18} />
-      </a>
+          <ChevronIcon size={18} />
+        </a>
 
-      <a class="card link-card self-card" href={q && !bigFive ? '/self/big-five/take' : '/self/big-five'}>
-        <PersonIcon size={22} />
-        <span class="link-card__text">
-          <span class="link-card__title">Your personality</span>
-          <span class="muted">
-            {bigFive ? `The Big Five, from ${formatDate(bigFive.createdAt)} · ${sharing('big-five')}` : 'The Big Five: 50 short statements, about 8 minutes.'}
+        <a class="card link-card self-card" href={q && !bigFive ? '/self/big-five/take' : '/self/big-five'}>
+          <PersonIcon size={22} />
+          <span class="link-card__text">
+            <span class="link-card__title">Your personality</span>
+            <span class="muted">
+              {bigFive ? `The Big Five, from ${formatDate(bigFive.createdAt)} · ${sharing('big-five')}` : 'The Big Five: 50 short statements, about 8 minutes.'}
+            </span>
           </span>
-        </span>
-        <ChevronIcon size={18} />
-      </a>
+          <ChevronIcon size={18} />
+        </a>
 
-      <a class="card link-card self-card" href={q && !checkIn ? '/self/check-in/take' : '/self/check-in'}>
-        <WavesIcon size={22} />
-        <span class="link-card__text">
-          <span class="link-card__title">How you’ve been</span>
-          <span class="muted">
-            {checkIn
-              ? `Your check-in from ${formatDate(checkIn.createdAt)} · ${sharing('check-in')}`
-              : 'A check-in on anxiety and mood: 15 questions about the last two weeks.'}
+        <a class="card link-card self-card" href={q && !checkIn ? '/self/check-in/take' : '/self/check-in'}>
+          <WavesIcon size={22} />
+          <span class="link-card__text">
+            <span class="link-card__title">How you’ve been</span>
+            <span class="muted">
+              {checkIn
+                ? `Your check-in from ${formatDate(checkIn.createdAt)} · ${sharing('check-in')}`
+                : 'A check-in on anxiety and mood: 15 questions about the last two weeks.'}
+            </span>
           </span>
-        </span>
-        <ChevronIcon size={18} />
-      </a>
+          <ChevronIcon size={18} />
+        </a>
 
-      {PARTNER_CARDS.map(({ instrument, title, href, Icon }) => {
-        const shared = theirs(instrument);
-        return (
-          shared && (
-            <a class="card link-card self-card" href={href}>
-              <Icon size={22} />
-              <span class="link-card__text">
-                <span class="link-card__title">
-                  {partnerName}’s {title}
+        {PARTNER_CARDS.map(({ instrument, title, href, Icon }) => {
+          const shared = theirs(instrument);
+          return (
+            shared && (
+              <a class="card link-card self-card" href={href}>
+                <Icon size={22} />
+                <span class="link-card__text">
+                  <span class="link-card__title">
+                    {partnerName}’s {title}
+                  </span>
+                  <span class="muted">Shared with you, from {formatDate(shared.createdAt)}</span>
                 </span>
-                <span class="muted">Shared with you, from {formatDate(shared.createdAt)}</span>
-              </span>
-              <ChevronIcon size={18} />
-            </a>
-          )
-        );
-      })}
+                <ChevronIcon size={18} />
+              </a>
+            )
+          );
+        })}
+      </div>
     </main>
   );
 }

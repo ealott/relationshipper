@@ -18,6 +18,7 @@ import { idsWithStatus, randomFresh, useAvailableBank, useBootyCalls, useCatalog
 import { hasDraft } from '../lib/drafts';
 import { formatDay } from '../lib/format';
 import { typingIn, useHeldDay } from '../lib/heldDay';
+import { SPLIT, useMedia } from '../lib/media';
 import { invalidate } from '../lib/query';
 import { useMe } from '../lib/session';
 
@@ -38,6 +39,9 @@ export function Today() {
   const timeline = useTimeline();
   const { route } = useLocation();
   const partnerName = me.partner!.name;
+  // On a large screen: the question and what's waiting for you on the left, the rest on the right
+  // (#69). A phone shows the same, in one column.
+  const split = useMedia(SPLIT);
 
   const yourTurn = idsWithStatus(progress.data?.progress, 'partner')
     .filter((id) => id !== shown?.question.id)
@@ -49,23 +53,9 @@ export function Today() {
     if (q) route(`/q/${q.id}`);
   };
 
-  return (
-    <main class="page">
-      <header class="page__header">
-        <div>
-          <p class="eyebrow">{shown ? formatDay(shown.day) : ' '}</p>
-          <h1 class="page__title">Today</h1>
-        </div>
-        <div class="page__header-side">
-          {shown && shown.streak > 1 && (
-            <span class="streak" title="Days in a row you’ve both answered the daily question">
-              {shown.streak} days in a row
-            </span>
-          )}
-          <CoupleAvatars me={me.user.name} partner={partnerName} />
-        </div>
-      </header>
-
+  // Today's question, and anything waiting for an answer.
+  const main = (
+    <>
       <BootyCallCard query={bootyCalls} place="top" />
       <SnuggleCard query={snuggles} place="top" />
       <TimelinePrompt query={timeline} place="top" />
@@ -98,7 +88,11 @@ export function Today() {
         </NewDayNotice>
       )}
       <UnfinishedCards today={zonedNow(me.couple!.timezone).day} exclude={shown ? [shown.question.id] : []} />
-
+    </>
+  );
+  // The ways into the rest of the app.
+  const side = (
+    <>
       <JournalPrompt />
       <DatePrompt />
       <TimelinePrompt query={timeline} place="below" />
@@ -106,7 +100,11 @@ export function Today() {
       <BootyCallCard query={bootyCalls} place="below" />
       <InstallCard />
       <ReminderPrompt />
-
+    </>
+  );
+  // Questions waiting for you, and more to do.
+  const more = (
+    <>
       {yourTurn.length > 0 && (
         <section class="section">
           <div class="section__head">
@@ -148,6 +146,41 @@ export function Today() {
           </a>
         </div>
       </section>
+    </>
+  );
+
+  return (
+    <main class={split ? 'page page--split' : 'page'}>
+      <header class="page__header">
+        <div>
+          <p class="eyebrow">{shown ? formatDay(shown.day) : ' '}</p>
+          <h1 class="page__title">Today</h1>
+        </div>
+        <div class="page__header-side">
+          {shown && shown.streak > 1 && (
+            <span class="streak" title="Days in a row you’ve both answered the daily question">
+              {shown.streak} days in a row
+            </span>
+          )}
+          <CoupleAvatars me={me.user.name} partner={partnerName} />
+        </div>
+      </header>
+
+      {split ? (
+        <div class="split">
+          <div class="split__main">
+            {main}
+            {more}
+          </div>
+          <div class="split__side">{side}</div>
+        </div>
+      ) : (
+        <>
+          {main}
+          {side}
+          {more}
+        </>
+      )}
     </main>
   );
 }

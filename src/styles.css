@@ -3519,3 +3519,156 @@ select.input {
 .help-now p {
   margin: 0;
 }
+
+/* ---------- Large screens (#69) ---------- */
+/* Tablets in landscape and computers. The tab bar becomes a sidebar and pages get a wider column.
+   Phones turned sideways aren't 540px tall, so they keep the phone layout. Today's two columns
+   follow the same idea in its markup (src/lib/media.ts), so keep the queries in step. */
+:root {
+  --sidebar-w: 232px;
+}
+
+.tabbar__brand {
+  display: none;
+}
+
+/* Today, side by side: the question and what's waiting for you, then the rest. */
+.page--split {
+  max-width: 1240px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 28px;
+  align-items: start;
+}
+
+.split__main,
+.split__side {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+
+.self-cards {
+  display: grid;
+  gap: 18px;
+}
+
+/* Revealed answers side by side when the card has room, with the conversation full width below. */
+.qcard {
+  container-type: inline-size;
+}
+
+@container (min-width: 720px) {
+  .reveal {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .reveal > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 540px) {
+  body:has(.tabbar) #app {
+    padding-left: var(--sidebar-w);
+  }
+
+  .tabbar {
+    inset: 0 auto 0 0;
+    width: var(--sidebar-w);
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 2px;
+    padding: 24px 12px;
+    border-top: 0;
+    border-right: 1px solid var(--border);
+  }
+
+  .tabbar__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 8px 20px;
+    font-family: var(--font-serif);
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .tabbar__tab {
+    flex: none;
+    max-width: none;
+    flex-direction: row;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+
+  .tabbar__tab:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .tabbar__tab.is-active {
+    background: var(--primary-soft);
+    color: var(--primary-strong);
+  }
+
+  .page {
+    max-width: 760px;
+    padding: 40px 32px 64px;
+  }
+
+  .page--narrow {
+    max-width: 480px;
+  }
+
+  .page--reading {
+    max-width: 720px;
+  }
+
+  .page--wide {
+    max-width: 1000px;
+  }
+
+  .page--split {
+    max-width: 1240px;
+  }
+
+  .page--center {
+    padding-top: 18vh;
+  }
+
+  body:has(.tabbar) .toaster {
+    left: calc(50% + var(--sidebar-w) / 2);
+    bottom: 28px;
+  }
+
+  /* More room to write at length. */
+  .journal-input {
+    min-height: 260px;
+  }
+
+  .composer--reply .textarea {
+    min-height: 5.5em;
+  }
+
+  .qcard {
+    padding: 26px 28px 24px;
+  }
+
+  .self-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Days stay round, but no bigger than this, or the month gets taller than the window. */
+  .calendar__day {
+    width: min(100%, 60px);
+    justify-self: center;
+  }
+}

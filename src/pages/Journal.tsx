@@ -138,7 +138,7 @@ function DayRow({ day }: { day: JournalDay }) {
 export function JournalDayPage({ day }: { day: string }) {
   const loaded = useJournalDay(day);
   return (
-    <main class="page">
+    <main class="page page--wide">
       <a
         href="/journal"
         class="back-link"

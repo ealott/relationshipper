@@ -16,7 +16,7 @@ export function Library() {
   const drafts = useDrafts().items.length;
 
   return (
-    <main class="page">
+    <main class="page page--wide">
       <header class="page__header">
         <div>
           <h1 class="page__title">Questions</h1>

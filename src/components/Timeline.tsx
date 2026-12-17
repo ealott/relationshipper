@@ -21,7 +21,7 @@ import type { Query } from '../lib/query';
 import { useMe } from '../lib/session';
 import { toast, toastError } from '../lib/toast';
 import { Avatar } from './Avatar';
-import { AutoTextarea, Segmented } from './Field';
+import { AutoTextarea, SAVE_KEYS, Segmented } from './Field';
 import {
   BabyIcon,
   CakeIcon,
@@ -227,7 +227,7 @@ export function MemoryEditor({
             Cancel
           </button>
         )}
-        <button class="btn btn--primary btn--sm" disabled={busy || (empty && !mine)}>
+        <button class="btn btn--primary btn--sm" title={SAVE_KEYS} disabled={busy || (empty && !mine)}>
           {busy ? 'Saving…' : empty && mine ? 'Remove your memory' : 'Save memory'}
         </button>
       </div>

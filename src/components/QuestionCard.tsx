@@ -10,7 +10,7 @@ import { toast, toastError } from '../lib/toast';
 import { Avatar } from './Avatar';
 import { Conversation, pick } from './Conversation';
 import { AnswerEntry, EarlierVersions, useVersions } from './Entry';
-import { AutoTextarea } from './Field';
+import { AutoTextarea, SAVE_KEYS } from './Field';
 import { HistoryIcon, LockIcon, PencilIcon, SendIcon } from './Icons';
 import { CategoryLabel, SourceBadge } from './QuestionMeta';
 import { Raccoon } from './Raccoon';
@@ -150,7 +150,7 @@ function Composer({
               Cancel
             </button>
           )}
-          <button class="btn btn--primary btn--sm" disabled={!text.trim() || busy}>
+          <button class="btn btn--primary btn--sm" title={SAVE_KEYS} disabled={!text.trim() || busy}>
             {busy ? 'Saving…' : state.mine ? 'Save changes' : state.partnerAnswered ? `Save & read ${partnerName}’s` : 'Save answer'}
           </button>
         </div>
@@ -302,7 +302,7 @@ function EditAnswer({
           <button type="button" class="btn btn--ghost btn--sm" onClick={onCancel}>
             Cancel
           </button>
-          <button class="btn btn--primary btn--sm" disabled={!text.trim() || busy}>
+          <button class="btn btn--primary btn--sm" title={SAVE_KEYS} disabled={!text.trim() || busy}>
             {busy ? 'Saving…' : 'Save changes'}
           </button>
         </div>

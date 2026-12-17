@@ -46,7 +46,7 @@ export function QuestionPage({ id }: { id: string }) {
   }
 
   return (
-    <main class="page">
+    <main class="page page--wide">
       <a
         href={question.category ? `/questions/${question.category}` : '/questions'}
         class="back-link"

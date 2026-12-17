@@ -1,8 +1,9 @@
 import { useLocation } from 'preact-iso';
 import { CalendarIcon, CardsIcon, NotebookIcon, PersonIcon, SunIcon } from './Icons';
+import { Raccoon } from './Raccoon';
 
 // Questions holds the library, your answers and your drafts, and Self holds Settings, which keeps
-// the bar to five tabs.
+// the bar to five tabs. On large screens it's a sidebar, with the app's name at the top (#69).
 const TABS = [
   { href: '/', label: 'Today', Icon: SunIcon, match: (p: string) => p === '/' || p === '/today' },
   {
@@ -20,6 +21,9 @@ export function TabBar({ badges = {} }: { badges?: Record<string, number> }) {
   const { path } = useLocation();
   return (
     <nav class="tabbar" aria-label="Main">
+      <span class="tabbar__brand" aria-hidden="true">
+        <Raccoon size={30} /> Relationshipper
+      </span>
       {TABS.map(({ href, label, Icon, match }) => {
         const active = match(path);
         const badge = badges[href] ?? 0;

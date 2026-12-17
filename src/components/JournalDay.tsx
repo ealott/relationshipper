@@ -20,7 +20,7 @@ import { invalidate } from '../lib/query';
 import { useMe } from '../lib/session';
 import { Conversation } from './Conversation';
 import { AnswerEntry, EarlierVersions, useVersions } from './Entry';
-import { AutoTextarea } from './Field';
+import { AutoTextarea, SAVE_KEYS, submitOnCtrlEnter } from './Field';
 import { ChevronIcon, HistoryIcon, LockIcon, NotebookIcon, PencilIcon } from './Icons';
 import { Raccoon } from './Raccoon';
 
@@ -229,7 +229,7 @@ function JournalComposer({
               Cancel
             </button>
           )}
-          <button class="btn btn--primary btn--sm" disabled={isEmptyEntry(cleaned) || busy}>
+          <button class="btn btn--primary btn--sm" title={SAVE_KEYS} disabled={isEmptyEntry(cleaned) || busy}>
             {busy ? 'Saving…' : editing ? 'Save changes' : state.partnerAnswered ? `Save & read ${partnerName}’s` : 'Save'}
           </button>
         </div>
@@ -286,6 +286,7 @@ function Lines({ id, label, lines, onChange }: { id: JournalPromptKey; label: st
               onInput={(e) => set(i, e.currentTarget.value)}
               onKeyDown={(e) => {
                 const form = e.currentTarget.form;
+                if (submitOnCtrlEnter(e)) return;
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   if (line.trim()) focus(form, i + 1);
