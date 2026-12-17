@@ -7,6 +7,7 @@ import { useMe } from '../lib/session';
 import { toastError } from '../lib/toast';
 import { VersionList } from './Entry';
 import { AutoTextarea, SAVE_KEYS } from './Field';
+import { Reaction } from './Reaction';
 
 /** A stable pick per question, so the tip doesn't change while you write. */
 export const pick = (list: string[], id: string, salt = 0) => list[([...id].reduce((n, ch) => n + ch.charCodeAt(0), salt)) % list.length]!;
@@ -180,7 +181,10 @@ function Message({
           </div>
         </form>
       ) : (
-        <p class="message__text">{reply.text}</p>
+        <>
+          <p class="message__text">{reply.text}</p>
+          <Reaction emoji={reply.reaction} onReact={mine ? undefined : async (emoji) => onChange(await api.reactToReply(questionId, reply.id, emoji))} />
+        </>
       )}
       {showVersions && <VersionList versions={versions} />}
     </li>

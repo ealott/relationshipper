@@ -35,6 +35,8 @@ export async function exportJournal(db: D1Database, auth: PairedContext, now = D
     list?.length
       ? [`_Edited. Earlier version${list.length === 1 ? '' : 's'}:_`, '', ...list.flatMap((v) => [`> _${date.format(v.writtenAt)}_`, '>', ...render(v.text).map((l) => (l ? `> ${l}` : '>')), ''])]
       : [];
+  // A reaction (#73) is the other partner's, so it's named after whoever didn't write the message.
+  const reacted = (emoji: string | null | undefined, by: string) => (emoji ? [`_${by} reacted ${emoji}_`, ''] : []);
   const day = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', dateStyle: 'full' });
   const entry = (text: string, weekly: boolean) => {
     const e = parseEntry(text);
@@ -59,17 +61,31 @@ export async function exportJournal(db: D1Database, auth: PairedContext, now = D
       const v = versions.get(state.questionId);
       if (results[i - 1]?.journal !== 1) lines.push('---', '', '# Our days', '');
       lines.push(`## ${day.format(new Date(`${d}T12:00:00Z`))}`, '');
-      lines.push(`### ${user.name}`, '', ...(state.mine ? entry(state.mine.text, weekly) : ['_Not written._', '']), ...earlier(v?.answers[user.id], (t) => entry(t, weekly)));
+      lines.push(
+        `### ${user.name}`,
+        '',
+        ...(state.mine ? entry(state.mine.text, weekly) : ['_Not written._', '']),
+        ...reacted(state.mine?.reaction, partner.name),
+        ...earlier(v?.answers[user.id], (t) => entry(t, weekly)),
+      );
       lines.push(
         `### ${partner.name}`,
         '',
         ...(state.partner ? entry(state.partner.text, weekly) : [state.partnerAnswered ? '_Written. It appears here once you’ve written yours._' : '_Not written._', '']),
+        ...reacted(state.partner?.reaction, user.name),
         ...earlier(v?.answers[partner.id], (t) => entry(t, weekly)),
       );
       if (state.responses.length) {
         lines.push('### Replies', '');
         for (const r of state.responses) {
-          lines.push(`**${nameOf(r.userId) ?? 'Someone'}**, ${date.format(r.createdAt)}`, '', r.text, '', ...earlier(v?.responses[r.id]));
+          lines.push(
+            `**${nameOf(r.userId) ?? 'Someone'}**, ${date.format(r.createdAt)}`,
+            '',
+            r.text,
+            '',
+            ...reacted(r.reaction, r.userId === user.id ? partner.name : user.name),
+            ...earlier(v?.responses[r.id]),
+          );
         }
       }
       return;
@@ -78,18 +94,26 @@ export async function exportJournal(db: D1Database, auth: PairedContext, now = D
     const source = q.source === 'custom' ? `Written by ${nameOf(q.author_id) ?? 'one of you'}` : q.source === 'community' ? 'Community' : 'Research-based';
     lines.push('---', '', `## ${questionText(q, partner.name)}`, '', [theme, source, `first answered ${date.format(results[i]!.first)}`].filter(Boolean).join(' · '), '');
     const v = versions.get(state.questionId);
-    lines.push(`### ${user.name}`, '', state.mine?.text ?? '_Not answered yet._', '', ...earlier(v?.answers[user.id]));
+    lines.push(`### ${user.name}`, '', state.mine?.text ?? '_Not answered yet._', '', ...reacted(state.mine?.reaction, partner.name), ...earlier(v?.answers[user.id]));
     lines.push(
       `### ${partner.name}`,
       '',
       state.partner?.text ?? (state.partnerAnswered ? '_Answered. It appears here once you’ve written yours._' : '_Not answered yet._'),
       '',
+      ...reacted(state.partner?.reaction, user.name),
       ...earlier(v?.answers[partner.id]),
     );
     if (state.responses.length) {
       lines.push('### Replies', '');
       for (const r of state.responses) {
-        lines.push(`**${nameOf(r.userId) ?? 'Someone'}**, ${date.format(r.createdAt)}`, '', r.text, '', ...earlier(v?.responses[r.id]));
+        lines.push(
+          `**${nameOf(r.userId) ?? 'Someone'}**, ${date.format(r.createdAt)}`,
+          '',
+          r.text,
+          '',
+          ...reacted(r.reaction, r.userId === user.id ? partner.name : user.name),
+          ...earlier(v?.responses[r.id]),
+        );
       }
     }
   });

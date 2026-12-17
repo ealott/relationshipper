@@ -16,6 +16,7 @@ import {
 } from '../../shared/api';
 import { isCategoryId } from '../../shared/categories';
 import { entryWords, JOURNAL_PREFIX, parseEntry } from '../../shared/journal';
+import { isReaction, REACTIONS } from '../../shared/reactions';
 import { wordCount } from '../../shared/text';
 import { zonedNow } from '../../shared/time';
 import { saveAnswer } from '../answers';
@@ -45,6 +46,13 @@ async function questionFor(db: D1Database, id: string, coupleId: string): Promis
   const q = await findQuestion(db, id, coupleId);
   if (!q) throw new ApiError(404, 'unknown_question', 'That question doesn’t exist.');
   return q;
+}
+
+/** The emoji to react with, from shared/reactions.ts, or null to take a reaction off. */
+function reactionIn(body: Record<string, unknown>): string | null {
+  if (body.emoji === null) return null;
+  if (!isReaction(body.emoji)) throw badRequest(`React with one of ${REACTIONS.map((r) => r.emoji).join(' ')}.`);
+  return body.emoji;
 }
 
 export const questionRoutes = new Hono<HonoEnv>()
@@ -203,6 +211,35 @@ export const questionRoutes = new Hono<HonoEnv>()
         .bind(randomId(), now, id, text),
       db.prepare('UPDATE responses SET text = ?1, edited_at = ?2 WHERE id = ?3 AND text <> ?1').bind(text, now, id),
     ]);
+    return c.json(await getQuestionState(db, couple.id, user.id, q.id));
+  })
+
+  // Reactions (#73): an emoji on your partner's answer or one of their replies, once you've both
+  // answered. One each; null takes it off. No notification: it's there next time they look.
+  .put('/questions/:id/answer/reaction', async (c) => {
+    const { user, partner, couple } = requireCouple(c);
+    const db = c.env.DB;
+    const q = await questionFor(db, c.req.param('id'), couple.id);
+    const emoji = reactionIn(await readJson(c));
+    const before = await getQuestionState(db, couple.id, user.id, q.id);
+    if (before.revealedAt === null) throw new ApiError(409, 'not_revealed', 'You can react once you’ve both answered.');
+    await db.prepare('UPDATE answers SET reaction = ? WHERE couple_id = ? AND question_id = ? AND user_id = ?').bind(emoji, couple.id, q.id, partner.id).run();
+    return c.json(await getQuestionState(db, couple.id, user.id, q.id));
+  })
+
+  .put('/questions/:id/responses/:responseId/reaction', async (c) => {
+    const { user, couple } = requireCouple(c);
+    const db = c.env.DB;
+    const q = await questionFor(db, c.req.param('id'), couple.id);
+    const emoji = reactionIn(await readJson(c));
+    const id = c.req.param('responseId');
+    const reply = await db
+      .prepare('SELECT user_id FROM responses WHERE id = ? AND couple_id = ? AND question_id = ?')
+      .bind(id, couple.id, q.id)
+      .first<{ user_id: string }>();
+    if (!reply) throw new ApiError(404, 'unknown_response', 'That reply doesn’t exist.');
+    if (reply.user_id === user.id) throw new ApiError(403, 'own_reply', 'Reactions are for your partner’s replies.');
+    await db.prepare('UPDATE responses SET reaction = ? WHERE id = ?').bind(emoji, id).run();
     return c.json(await getQuestionState(db, couple.id, user.id, q.id));
   })
 

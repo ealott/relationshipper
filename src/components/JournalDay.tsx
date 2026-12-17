@@ -85,7 +85,14 @@ export function JournalDayCard({ day, onChange }: { day: JournalDay; onChange: (
   if (state.revealedAt !== null) {
     body = (
       <div class="reveal">
-        <AnswerEntry answer={state.partner!} who="partner" name={partnerName} render={render}>
+        <AnswerEntry
+          answer={state.partner!}
+          who="partner"
+          name={partnerName}
+          render={render}
+          reactions
+          onReact={async (emoji) => replied(await api.reactToAnswer(day.questionId, emoji))}
+        >
           {state.partner!.editedAt && (
             <EarlierVersions
               editedAt={state.partner!.editedAt}
@@ -98,7 +105,7 @@ export function JournalDayCard({ day, onChange }: { day: JournalDay; onChange: (
         {editing ? (
           <JournalComposer day={day} editing={parseEntry(state.mine!.text)} onSaved={saved} onCancel={() => setEditing(false)} />
         ) : (
-          <AnswerEntry answer={state.mine!} who="me" name={me.user.name} render={render} onEdit={() => setEditing(true)}>
+          <AnswerEntry answer={state.mine!} who="me" name={me.user.name} render={render} reactions onEdit={() => setEditing(true)}>
             {state.mine!.editedAt && (
               <EarlierVersions
                 editedAt={state.mine!.editedAt}

@@ -92,6 +92,8 @@ export interface AnswerDTO {
   updatedAt: number;
   /** When it was last edited after the reveal; its earlier versions are kept (see VersionsResponse). */
   editedAt: number | null;
+  /** The other partner's reaction to it, once you've both answered (#73): an emoji from shared/reactions.ts. */
+  reaction: string | null;
 }
 
 export interface ResponseDTO {
@@ -101,6 +103,8 @@ export interface ResponseDTO {
   createdAt: number;
   /** When it was last edited; its earlier versions are kept. */
   editedAt: number | null;
+  /** The other partner's reaction to it (#73): an emoji from shared/reactions.ts. */
+  reaction: string | null;
 }
 
 /** An earlier version of an answer or reply, kept when it was edited after the reveal. */

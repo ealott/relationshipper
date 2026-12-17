@@ -6,14 +6,21 @@ import { formatDate } from '../lib/format';
 import { toastError } from '../lib/toast';
 import { Avatar } from './Avatar';
 import { HistoryIcon, PencilIcon } from './Icons';
+import { Reaction } from './Reaction';
 
-/** One partner's answer: who wrote it, when, and what. `render` shows structured answers (the journal). */
+/**
+ * One partner's answer: who wrote it, when, and what. `render` shows structured answers (the
+ * journal). After the reveal, `reactions` shows its reaction (#73): your partner's on yours, and
+ * yours on theirs, which `onReact` sets.
+ */
 export function AnswerEntry({
   answer,
   who,
   name,
   onEdit,
   render,
+  reactions,
+  onReact,
   children,
 }: {
   answer: AnswerDTO;
@@ -21,6 +28,8 @@ export function AnswerEntry({
   name: string;
   onEdit?: () => void;
   render?: (text: string) => ComponentChildren;
+  reactions?: boolean;
+  onReact?: (emoji: string | null) => Promise<void>;
   children?: ComponentChildren;
 }) {
   return (
@@ -36,6 +45,7 @@ export function AnswerEntry({
         )}
       </header>
       {render ? <div class="entry__body">{render(answer.text)}</div> : <div class="entry__text">{answer.text}</div>}
+      {reactions && <Reaction emoji={answer.reaction} onReact={who === 'partner' ? onReact : undefined} />}
       {children}
     </section>
   );

@@ -994,3 +994,47 @@ test('on a computer: a sidebar, Today in two columns, answers side by side, and 
   await expect(kai.locator('.split')).toHaveCount(0);
 });
 
+
+test('reactions: grape, or another emoji, on your partner’s answer and replies', async ({ browser }) => {
+  const stamp = Date.now();
+  const mia = await signInAs(browser, 'Mia', stamp);
+  const raj = await signInAs(browser, 'Raj', stamp);
+  await pair(mia, raj);
+  const { question } = await call(mia, 'GET', '/today');
+  await call(mia, 'PUT', `/questions/${question.id}/answer`, { text: 'The night market.' });
+  await call(raj, 'PUT', `/questions/${question.id}/answer`, { text: 'Our first road trip.' });
+  await call(mia, 'POST', `/questions/${question.id}/responses`, { text: 'Greaaat' });
+
+  // Raj reacts to Mia's answer and to her reply. His own answer has nothing to react with.
+  await raj.goto(`/q/${question.id}`);
+  const answer = raj.locator('.entry--partner');
+  await answer.getByRole('button', { name: 'React', exact: true }).click();
+  await expect(answer.getByRole('group', { name: 'React with' }).getByRole('button')).toHaveText(['🍇', '❤️', '😂', '😮', '😢', '🤗']);
+  await answer.scrollIntoViewIfNeeded();
+  await shot(raj, '41-reactions-choose');
+  await answer.getByRole('button', { name: 'Grape', exact: true }).click();
+  await expect(answer.getByRole('button', { name: 'Your reaction: Grape. Change it' })).toBeVisible();
+  const reply = raj.locator('.message--partner');
+  await reply.getByRole('button', { name: 'React', exact: true }).click();
+  await reply.getByRole('button', { name: 'Grape', exact: true }).click();
+  await expect(reply.locator('.reaction__badge')).toHaveText('🍇');
+  await expect(raj.locator('.entry--me').getByRole('button', { name: 'React', exact: true })).toHaveCount(0);
+  await reply.scrollIntoViewIfNeeded();
+  await shot(raj, '41-reactions');
+
+  // Mia sees both, on her answer and her reply.
+  await mia.goto(`/q/${question.id}`);
+  await expect(mia.locator('.entry--me').getByRole('img', { name: 'Raj reacted: Grape' })).toBeVisible();
+  await expect(mia.locator('.message--me').getByRole('img', { name: 'Raj reacted: Grape' })).toBeVisible();
+
+  // Changed, then taken off.
+  await answer.getByRole('button', { name: 'Your reaction: Grape. Change it' }).click();
+  await answer.getByRole('button', { name: 'Love', exact: true }).click();
+  await expect(answer.locator('.reaction__badge')).toHaveText('❤️');
+  await answer.locator('.reaction__badge').click();
+  await answer.getByRole('button', { name: 'Love', exact: true }).click();
+  await expect(answer.getByRole('button', { name: 'React', exact: true })).toBeVisible();
+  await mia.reload();
+  await expect(mia.locator('.entry--me .reaction')).toHaveCount(0);
+  await expect(mia.locator('.message--me').getByRole('img', { name: 'Raj reacted: Grape' })).toBeVisible();
+});
