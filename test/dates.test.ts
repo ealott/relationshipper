@@ -104,11 +104,13 @@ describe('date nights', () => {
     expect(zonedTimeToUtc('2027-07-03', '19:00', 'America/New_York').toISOString()).toBe('2027-07-03T23:00:00.000Z');
     expect(zonedTimeToUtc('2027-07-03', '19:00', 'Europe/London').toISOString()).toBe('2027-07-03T18:00:00.000Z');
 
-    const date = await a.client.post<DateNightDTO>('/api/dates', { day: '2026-12-05', time: '19:00', title: 'Dinner, then a show; finally home', notes: 'Line one\nLine two' });
+    // A winter evening that's always ahead: date nights can't be before the couple paired (#70).
+    const year = Number(today().slice(0, 4)) + 1;
+    const date = await a.client.post<DateNightDTO>('/api/dates', { day: `${year}-12-05`, time: '19:00', title: 'Dinner, then a show; finally home', notes: 'Line one\nLine two' });
     const ics = await a.client.get(`/api/dates/${date.body.id}/calendar.ics`);
     expect(ics.status).toBe(200);
     expect(ics.headers.get('content-type')).toContain('text/calendar');
-    expect(ics.raw).toContain('DTSTART:20261206T000000Z\r\nDTEND:20261206T020000Z');
+    expect(ics.raw).toContain(`DTSTART:${year}1206T000000Z\r\nDTEND:${year}1206T020000Z`);
     expect(ics.raw).toContain('SUMMARY:Date night: Dinner\\, then a show\\; finally home');
     expect(ics.raw).toContain('DESCRIPTION:Line one\\nLine two');
     expect(ics.raw).toContain(`UID:${date.body.id}@`);
