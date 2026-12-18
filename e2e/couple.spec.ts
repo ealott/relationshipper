@@ -1079,3 +1079,43 @@ test('quoting: select part of an answer to quote it in a reply, and quotes look 
   await zoe.locator('.message--partner').getByRole('button', { name: 'Quote', exact: true }).click();
   await expect(zoe.getByLabel('Respond to Ben')).toHaveValue('> The pottery class, easily.\n\n');
 });
+
+test('answer this: your partner’s questions above the reply box, quoted in a tap', async ({ browser }) => {
+  const stamp = Date.now();
+  const lea = await signInAs(browser, 'Lea', stamp);
+  const max = await signInAs(browser, 'Max', stamp);
+  await pair(lea, max);
+  const { question } = await call(lea, 'GET', '/today');
+  const back = 'And if we went back next summer, would you want to stay longer, or keep it to one night like before?';
+  await call(lea, 'PUT', `/questions/${question.id}/answer`, { text: `The night market. What would you pick? ${back}` });
+  await call(max, 'PUT', `/questions/${question.id}/answer`, { text: 'Our first road trip.' });
+
+  // Lea's questions wait above Max's reply box; one tap quotes one, and its button goes.
+  await max.goto(`/q/${question.id}`);
+  const asks = max.getByRole('group', { name: 'Lea’s questions' });
+  await expect(asks).toContainText('Lea asked');
+  await expect(asks.getByRole('button')).toHaveText(['What would you pick?', back]);
+  // A long one shortens to fit: the page doesn't scroll sideways. (On a phone, innerWidth would grow with it.)
+  expect(await max.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  const reply = max.getByLabel('Respond to Lea');
+  await reply.evaluate((box) => box.scrollIntoView({ block: 'center' }));
+  await shot(max, '44-answer-this');
+  await asks.getByRole('button', { name: 'What would you pick?' }).click();
+  await expect(reply).toHaveValue('> What would you pick?\n\n');
+  await expect(reply).toBeFocused();
+  await expect(asks.getByRole('button')).toHaveText([back]);
+  await reply.pressSequentially('The pottery class.');
+  await max.getByRole('region', { name: 'Conversation' }).getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(max.locator('.message--me blockquote.quote')).toHaveText('What would you pick?');
+
+  // Answered stays answered. A question in Lea's next reply joins the one still open.
+  await call(lea, 'POST', `/questions/${question.id}/responses`, { text: 'Good pick. When do we book it?' });
+  await max.reload();
+  await expect(asks.getByRole('button')).toHaveText([back, 'When do we book it?']);
+
+  // A reply that quotes nothing answers everything before it, as replies did before quoting.
+  await reply.fill('Every year. And next month.');
+  await max.getByRole('region', { name: 'Conversation' }).getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(max.locator('.message--me').last()).toContainText('Every year. And next month.');
+  await expect(asks).toHaveCount(0);
+});

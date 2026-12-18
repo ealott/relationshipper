@@ -37,3 +37,63 @@ export function withQuote(reply: string, quoted: string): string {
   const before = reply.trimEnd();
   return `${before ? `${before}\n\n` : ''}${lines.join('\n')}\n\n`;
 }
+
+/** A line's sentences, each ending where ".", "!" or "?" meets a space or the end (so not in "3.5"). */
+function sentences(line: string): string[] {
+  const out: string[] = [];
+  let start = 0;
+  for (const m of line.matchAll(/[.!?]+["”’)\]]*(?=\s|$)/g)) {
+    const end = m.index! + m[0].length;
+    out.push(line.slice(start, end).trim());
+    start = end;
+  }
+  out.push(line.slice(start).trim());
+  return out.filter(Boolean);
+}
+
+/** The questions in someone's own words (#77): sentences ending in "?", outside anything they quoted. */
+export function questionsIn(text: string): string[] {
+  return splitQuotes(text)
+    .filter((b) => !b.quote)
+    .flatMap((b) => b.text.split('\n'))
+    .flatMap(sentences)
+    .filter((s) => /\?[!?]*["”’)\]]*$/.test(s) && /[\p{L}\p{N}]/u.test(s));
+}
+
+/** For comparing: lower case, spaces as one, no closing marks (a quote that leaves off the "?" counts). */
+const key = (text: string) =>
+  text
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    .replace(/[\s.!?"”’)\]]+$/, '')
+    .trim();
+
+/** A message in a conversation: whether you wrote it, and what it says. */
+export interface Said {
+  mine: boolean;
+  text: string;
+}
+
+/**
+ * Your partner's questions still waiting for an answer (#77): the latest `limit`, each once. It
+ * goes through the conversation in order (their answer, then the replies). A reply of yours
+ * answers the questions it quotes, and a reply that quotes nothing answers everything before it,
+ * as replies did before quoting. `draft`, the reply you're writing, answers what it quotes.
+ */
+export function unanswered(said: Said[], draft = '', limit = 3): string[] {
+  let open: string[] = [];
+  /** Takes out the questions a reply quotes. False if it quotes nothing. */
+  const answer = (reply: string) => {
+    const quoted = splitQuotes(reply)
+      .filter((b) => b.quote)
+      .map((b) => key(b.text));
+    open = open.filter((q) => !quoted.some((t) => t.includes(key(q))));
+    return quoted.length > 0;
+  };
+  for (const { mine, text } of said) {
+    if (!mine) for (const q of questionsIn(text)) open = [...open.filter((o) => key(o) !== key(q)), q];
+    else if (!answer(text)) open = [];
+  }
+  answer(draft);
+  return open.slice(-limit);
+}

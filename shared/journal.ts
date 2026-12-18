@@ -36,8 +36,11 @@ export const emptyEntry = (): JournalEntry => ({ good: [], hard: [], thanks: [],
 
 export const isEmptyEntry = (e: JournalEntry) => !e.good.length && !e.hard.length && !e.thanks.length && !e.note.trim();
 
+/** Everything written in an entry, a line each. */
+export const entryText = (e: JournalEntry) => [...e.good, ...e.hard, ...e.thanks, e.note].filter(Boolean).join('\n');
+
 /** Words in an entry, across its lines and its note. */
-export const entryWords = (e: JournalEntry) => wordCount([...e.good, ...e.hard, ...e.thanks, e.note].join(' '));
+export const entryWords = (e: JournalEntry) => wordCount(entryText(e));
 
 /** Sundays ask for a longer look back at the week. */
 export const isWeeklyDay = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay() === 0;
