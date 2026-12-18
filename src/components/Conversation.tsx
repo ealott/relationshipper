@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LIMITS, type QuestionState, type ResponseDTO, type VersionDTO, type VersionsResponse } from '../../shared/api';
-import { ownWords, withQuote } from '../../shared/quotes';
+import { entryText, JOURNAL_PREFIX, parseEntry } from '../../shared/journal';
+import { ownWords, unanswered, withQuote } from '../../shared/quotes';
 import { api } from '../api';
 import { useDraft } from '../lib/drafts';
 import { relativeTime } from '../lib/format';
@@ -50,6 +51,12 @@ export function Conversation({
   const section = useRef<HTMLElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const picked = useSelectionToQuote(section);
+  // Your partner's questions (#77), in their answer and replies, until a reply of yours answers them.
+  const theirs = state.partner && (questionId.startsWith(JOURNAL_PREFIX) ? entryText(parseEntry(state.partner.text)) : state.partner.text);
+  const asks = unanswered(
+    [...(theirs ? [{ mine: false, text: theirs }] : []), ...state.responses.map((r) => ({ mine: r.userId === me.user.id, text: r.text }))],
+    text,
+  );
 
   /** Adds a quote to the end of your reply (#75), and puts the cursor below it. */
   function quote(quoted: string) {
@@ -114,6 +121,17 @@ export function Conversation({
         </ol>
       )}
       <form class="composer composer--reply" onSubmit={send} ref={form}>
+        {asks.length > 0 && (
+          <div class="asks" role="group" aria-label={`${partnerName}’s questions`}>
+            <span class="asks__label">{partnerName} asked</span>
+            {asks.map((q) => (
+              <button type="button" key={q} class="ask" title={q} onClick={() => quote(q)}>
+                <QuoteIcon size={14} />
+                <span class="ask__text">{q}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <AutoTextarea
           value={text}
           onValue={draft.setText}

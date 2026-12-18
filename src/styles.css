@@ -1233,6 +1233,52 @@ select.input {
   cursor: pointer;
 }
 
+/* Answer-this shortcuts (#77): your partner's questions above the reply box, quoted in a tap. */
+.asks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0; /* a long question shortens to fit instead of widening the composer's grid */
+}
+
+.asks__label {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: calc(14px * var(--text-scale)); /* their words, so they follow the text size setting */
+  cursor: pointer;
+}
+
+.ask:hover {
+  border-color: color-mix(in srgb, var(--partner) 45%, var(--border));
+}
+
+.ask > svg {
+  flex: none;
+  color: var(--partner);
+}
+
+.ask__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Reactions (#73): one emoji under a message, and a row to choose from. */
 .reaction {
   display: flex;
